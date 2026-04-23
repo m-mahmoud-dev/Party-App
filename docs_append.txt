@@ -1,0 +1,35 @@
+
+## 5. Notifications
+
+### `GET /api/notifications`
+Retrieves the list of notifications for the logged-in user.
+
+**Response (200 OK):**
+```json
+[
+  {
+    "id": 1,
+    "destinataire_id": 1,
+    "contenu": "Votre paiement a été validé.",
+    "date_envoi": "2023-11-20T12:01:00.000Z",
+    "type": "PAYMENT_SUCCESS"
+  }
+]
+```
+
+## 6. Admin Endpoints
+
+Both of these routes require the user to have an admin role (e.g., `ADMIN_SECRETARIAT` or `BUREAU_EXECUTIF`).
+
+### `GET /api/admin/stats`
+Retrieves aggregated statistical data for the platform.
+
+**Response (200 OK):**
+```json
+{
+  "totalAdherents": 1542,
+  "validPaymentsCount": 1400,
+  "totalRevenue": "350000",
+  "timestamp": "2023-11-20T12:05:00.000Z"
+}
+```

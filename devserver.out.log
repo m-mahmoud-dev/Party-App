@@ -1,0 +1,16 @@
+
+> party-platform-backend@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.1 (Turbopack)
+- Local:         http://localhost:3002
+- Network:       http://172.16.219.68:3002
+- Environments: .env.local, .env
+✓ Ready in 3.5s
+
+ POST /api/auth/login 200 in 3.4s (next.js: 1738ms, proxy.ts: 547ms, application-code: 1126ms)
+ GET /api/headquarters 200 in 647ms (next.js: 569ms, proxy.ts: 20ms, application-code: 58ms)
+ GET /api/documents 200 in 517ms (next.js: 438ms, proxy.ts: 19ms, application-code: 59ms)
+ GET /api/documents/1 200 in 2.6s (next.js: 2.5s, proxy.ts: 17ms, application-code: 38ms)
+ POST /api/auth/logout 200 in 422ms (next.js: 365ms, proxy.ts: 17ms, application-code: 40ms)
+ GET /api/profile 401 in 482ms (next.js: 426ms, proxy.ts: 14ms, application-code: 41ms)

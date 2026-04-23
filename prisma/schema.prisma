@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Role {
+  id           Int        @id @default(autoincrement())
+  nom          RoleType   @unique
+  utilisateurs Utilisateur[]
+}
+
+model Utilisateur {
+  id                     Int                 @id @default(autoincrement())
+  nom                    String
+  prenom                 String
+  numero_national        String              @unique
+  email                  String              @unique
+  telephone              String?
+  mot_de_passe_hash      String
+  statut                 StatutCompte        @default(EN_ATTENTE)
+  role_id                Int
+  audit_logs             AuditLog[]
+  membre                 Membre?
+  notifications_recues   Notification[]      @relation("NotificationDestinataire")
+  notifications_envoyees Notification[]      @relation("NotificationEmetteur")
+  preference             PreferenceUtilisateur?
+  sessions               SessionUtilisateur[]
+  role                   Role                @relation(fields: [role_id], references: [id])
+}
+
+model Membre {
+  utilisateur_id    Int            @id
+  numero_adhesion   String         @unique
+  date_adhesion     DateTime?
+  federation        String?
+  statut_cotisation StatutPaiement @default(EN_ATTENTE)
+  applications      ElectoralApplication[]
+  documents         Document[]
+  participations    ElectoralParticipation[]
+  utilisateur       Utilisateur    @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+  paiements         Paiement[]
+}
+
+model SessionUtilisateur {
+  id             Int         @id @default(autoincrement())
+  utilisateur_id Int
+  token          String      @unique
+  expiration     DateTime
+  ip_adresse     String?
+  utilisateur    Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id])
+}
+
+model AuditLog {
+  id             Int         @id @default(autoincrement())
+  utilisateur_id Int
+  action         String
+  date_action    DateTime    @default(now())
+  cible_type     String
+  cible_id       Int?
+  details        String?
+  utilisateur    Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id, date_action(sort: Desc)])
+}
+
+model Paiement {
+  id            Int            @id @default(autoincrement())
+  membre_id     Int
+  montant       Decimal
+  date_paiement DateTime       @default(now())
+  type          String
+  statut        StatutPaiement @default(EN_ATTENTE)
+  membre        Membre         @relation(fields: [membre_id], references: [utilisateur_id], onDelete: Cascade)
+
+  @@index([membre_id, date_paiement(sort: Desc)])
+}
+
+model Document {
+  id            Int      @id @default(autoincrement())
+  membre_id     Int
+  titre         String
+  type          String
+  lecture_seule Boolean  @default(true)
+  fichier       String
+  membre        Membre   @relation(fields: [membre_id], references: [utilisateur_id], onDelete: Cascade)
+}
+
+model Notification {
+  id              Int          @id @default(autoincrement())
+  emetteur_id     Int?
+  destinataire_id Int
+  titre           String?
+  contenu         String
+  lue             Boolean      @default(false)
+  date_envoi      DateTime     @default(now())
+  type            String
+  destinataire    Utilisateur  @relation("NotificationDestinataire", fields: [destinataire_id], references: [id], onDelete: Cascade)
+  emetteur        Utilisateur? @relation("NotificationEmetteur", fields: [emetteur_id], references: [id])
+
+  @@index([destinataire_id, date_envoi(sort: Desc)])
+}
+
+model PreferenceUtilisateur {
+  utilisateur_id          Int         @id
+  notifications_push      Boolean     @default(true)
+  notifications_email     Boolean     @default(true)
+  two_factor_enabled      Boolean     @default(false)
+  language                String      @default("fr")
+  created_at              DateTime    @default(now())
+  updated_at              DateTime    @updatedAt
+  utilisateur             Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+}
+
+model Headquarters {
+  id           Int      @id @default(autoincrement())
+  name         String
+  region       String
+  address      String
+  phone        String
+  hours        String
+  distance_km  Float?
+  latitude     Float?
+  longitude    Float?
+  is_primary   Boolean  @default(false)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+}
+
+model Election {
+  id             Int                      @id @default(autoincrement())
+  title          String
+  region         String
+  election_date  DateTime
+  status         String
+  participations ElectoralParticipation[]
+  created_at     DateTime                 @default(now())
+  updated_at     DateTime                 @updatedAt
+}
+
+model ElectoralPosition {
+  id                    String                @id
+  title                 String
+  party_group           String
+  opened_at             DateTime
+  application_deadline  DateTime
+  applications          ElectoralApplication[]
+  created_at            DateTime              @default(now())
+  updated_at            DateTime              @updatedAt
+}
+
+model ElectoralParticipation {
+  id          Int      @id @default(autoincrement())
+  member_id   Int
+  election_id Int
+  role        String
+  date        DateTime
+  status      String
+  election    Election @relation(fields: [election_id], references: [id], onDelete: Cascade)
+  member      Membre   @relation(fields: [member_id], references: [utilisateur_id], onDelete: Cascade)
+
+  @@index([member_id, date(sort: Desc)])
+  @@index([election_id])
+}
+
+model ElectoralApplication {
+  id               Int                       @id @default(autoincrement())
+  member_id        Int
+  position_id      String
+  submitted_at     DateTime                  @default(now())
+  status           ElectoralApplicationStatus @default(SUBMITTED)
+  reviewed_at      DateTime?
+  review_note      String?
+  member           Membre                    @relation(fields: [member_id], references: [utilisateur_id], onDelete: Cascade)
+  position         ElectoralPosition         @relation(fields: [position_id], references: [id], onDelete: Cascade)
+
+  @@unique([member_id, position_id])
+  @@index([member_id, submitted_at(sort: Desc)])
+}
+
+enum RoleType {
+  MEMBRE
+  ADMIN_SECTION
+  ADMIN_SECRETARIAT
+  ADMIN_MEDIA
+  BUREAU_EXECUTIF
+  COMMISSION_ELECTORALE
+}
+
+enum StatutCompte {
+  ACTIF
+  EN_ATTENTE
+  SUSPENDU
+  BLOQUE
+}
+
+enum StatutPaiement {
+  EN_ATTENTE
+  VALIDE
+  REFUSE
+}
+
+enum ElectoralApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
